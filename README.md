@@ -78,3 +78,18 @@ the trace when running a different program (e.g. the TA's).
 Register file note: writes happen on the rising edge at the end of WB and
 reads are latched on the falling edge, so an instruction in ID must wait
 while its producer is in EX, MEM **or WB**.
+
+## Lab 7 — vbsme on the pipelined datapath
+
+- `Tests/vbsme.s`: final vbsme (5 test cases from the Lab 7 template + the
+  team's Lab 3 code), with a nop in every branch/jump delay slot and no
+  pseudo-instructions. Assembled with MipsHelper into
+  `Tests/instruction_memory.mem` (217 words) and `Tests/data_memory.mem`
+  (3109 words, data starts at address 0).
+- Data memory is 8192 words (`Address[14:2]`); `$sp` starts at 32764.
+- `TestBenches/Lab7_vbsme_tb.v`: Datapath-level testbench (ports only). Checks
+  the 5 answers (3,2) (16,0) (12,0) (8,3) (5,16), prints every (X, Y) change
+  and the cycle count when the program reaches `end_program` (clock period
+  10 ns: cycles = end time / 10 ns).
+- The Lab 6 test program is kept as `Tests/lab6_test.s` / `.mem`
+  (load it as `instruction_memory.mem` to rerun `Lab6_tb`).
