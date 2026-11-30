@@ -58,12 +58,14 @@ module DataMemory(
 
     output reg [31:0] ReadData;
 
-    // 1024 words, each 32 bits
-    reg [31:0] memory [0:1023];
+    // Lab 7: 8192 words (32 KB), each 32 bits. The 5 vbsme test cases need
+    // 3109 words of data, a 64x64 frame alone needs 4096, and the stack
+    // starts at the last word (byte 32764).
+    reg [31:0] memory [0:8191];
 
-    // Address[11:2] selects the word.
+    // Address[14:2] selects the word.
     // Address[1:0] selects the byte within that word.
-    wire [9:0] WordAddress = Address[11:2];
+    wire [12:0] WordAddress = Address[14:2];
     wire [1:0] ByteOffset = Address[1:0];
 
     reg [31:0] SelectedWord;
@@ -74,7 +76,7 @@ module DataMemory(
 
     // Initialize memory to zero, then load data from the .mem file
     initial begin
-        for (i = 0; i < 1024; i = i + 1)
+        for (i = 0; i < 8192; i = i + 1)
             memory[i] = 32'b0;
     
         $readmemh("data_memory.mem", memory);

@@ -67,8 +67,8 @@ module RegisterFile(ReadRegister1, ReadRegister2, WriteRegister, WriteData, RegW
     reg [31:0] Registers [0:31];
     
     // Lab 7: $sp starts at the last word of data memory
-    // (1024 words = bytes 0..4095, last word at byte 4092 = 0xFFC)
-    localparam [31:0] SP_INIT = 32'd4092;
+    // (8192 words = bytes 0..32767, last word at byte 32764 = 0x7FFC)
+    localparam [31:0] SP_INIT = 32'd32764;
 
     integer i;
     // Start every register at 0, except $sp
