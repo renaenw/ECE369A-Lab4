@@ -21,6 +21,7 @@ module HazardDetectionUnit(
     input [4:0] EX_WriteRegister,
 
     input MEM_RegWrite,
+    input MEM_MemRead,
     input [4:0] MEM_WriteRegister,
 
     input WB_RegWrite,
@@ -134,7 +135,9 @@ module HazardDetectionUnit(
         if (uses_ID_operands) begin
 
             // Branches and jr require operands in ID
-            if (EX_Hazard || MEM_Hazard || WB_Hazard)
+            if (EX_Hazard ||
+                (MEM_Hazard && MEM_MemRead) ||
+                WB_Hazard)
                 Stall = 1'b1;
 
         end

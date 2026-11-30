@@ -66,7 +66,7 @@ module Datapath(input Clk, Reset, output [31:0] PC, WriteData, V0, V1);
     // branch, PC+4. While the branch/jump is in ID, IF is fetching its delay
     // slot (PC+4), so the target is loaded into the PC at the end of this cycle
     // and the delay slot instruction moves on to ID as normal.
-    assign IF_PCNext = ID_JumpRegTaken ? ID_ReadData1    :
+    assign IF_PCNext = ID_JumpRegTaken ? ID_BranchA      :
                        ID_JumpTaken    ? ID_JumpTarget   :
                        ID_BranchTaken  ? ID_BranchTarget :
                                          IF_PCAddResult;
@@ -94,19 +94,36 @@ module Datapath(input Clk, Reset, output [31:0] PC, WriteData, V0, V1);
 
     SignExtension signext(.in(ID_Instruction[15:0]), .out(ID_Immediate));
 
+    // MEM-to-ID forwarding for branch and jr operands
+    wire [31:0] ID_BranchA, ID_BranchB;
+    
+    assign ID_BranchA =
+        (MEM_RegWrite && !MEM_MemRead &&
+         MEM_WriteRegister != 5'd0 &&
+         MEM_WriteRegister == ID_Instruction[25:21])
+        ? MEM_ALUResult : ID_ReadData1;
+    
+    assign ID_BranchB =
+        (MEM_RegWrite && !MEM_MemRead &&
+         MEM_WriteRegister != 5'd0 &&
+         MEM_WriteRegister == ID_Instruction[20:16])
+        ? MEM_ALUResult : ID_ReadData2;
+        
     // Branch comparator (same BranchType encoding as Controller.v)
     always @(*) begin
         case (ID_BranchType)
-            3'd0: ID_BranchCond = (ID_ReadData1 == ID_ReadData2);               // beq
-            3'd1: ID_BranchCond = (ID_ReadData1 != ID_ReadData2);               // bne
-            3'd2: ID_BranchCond = ~ID_ReadData1[31];                            // bgez: rs >= 0
-            3'd3: ID_BranchCond = ~ID_ReadData1[31] & (ID_ReadData1 != 32'd0);  // bgtz: rs > 0
-            3'd4: ID_BranchCond =  ID_ReadData1[31] | (ID_ReadData1 == 32'd0);  // blez: rs <= 0
-            3'd5: ID_BranchCond =  ID_ReadData1[31];                            // bltz: rs < 0
+            3'd0: ID_BranchCond = (ID_BranchA == ID_BranchB);
+            3'd1: ID_BranchCond = (ID_BranchA != ID_BranchB);
+            3'd2: ID_BranchCond = ~ID_BranchA[31];
+            3'd3: ID_BranchCond = ~ID_BranchA[31] &
+                                 (ID_BranchA != 32'd0);
+            3'd4: ID_BranchCond = ID_BranchA[31] |
+                                 (ID_BranchA == 32'd0);
+            3'd5: ID_BranchCond = ID_BranchA[31];
             default: ID_BranchCond = 1'b0;
         endcase
     end
-
+    
     // Branch target adder: PC+4 + (sign extended offset << 2)
     assign ID_BranchTarget = ID_PCAddResult + {ID_Immediate[29:0], 2'b00};
 
@@ -125,6 +142,7 @@ module Datapath(input Clk, Reset, output [31:0] PC, WriteData, V0, V1);
         .EX_MemRead(EX_MemRead),
         .EX_WriteRegister(EX_WriteRegister),
         .MEM_RegWrite(MEM_RegWrite),
+        .MEM_MemRead(MEM_MemRead),
         .MEM_WriteRegister(MEM_WriteRegister),
         .WB_RegWrite(WB_RegWrite),
         .WB_WriteRegister(WB_WriteRegister),
