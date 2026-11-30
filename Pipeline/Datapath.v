@@ -46,8 +46,12 @@ module Datapath(input Clk, Reset, output [31:0] PC, WriteData, V0, V1);
     wire EX_RegWrite, EX_MemtoReg, EX_MemRead, EX_MemWrite, EX_ALUSrc, EX_ShiftSrc, EX_ZeroExt, EX_Link;
     wire [1:0] EX_MemSize, EX_RegDst;
     wire [3:0] EX_ALUControl;
-    wire [4:0] EX_Rt, EX_Rd, EX_WriteRegister;
+    wire [4:0] EX_Rs, EX_Rt, EX_Rd, EX_WriteRegister;
 
+    // Lab 7 Forwarding signals
+    wire [1:0] ForwardA, ForwardB;
+    wire [31:0] EX_ForwardedA, EX_ForwardedB;
+    
     wire [31:0] MEM_PCResult, MEM_ALUResult, MEM_MemWriteData, MEM_ReadData;
     wire MEM_RegWrite, MEM_MemtoReg, MEM_MemRead, MEM_MemWrite;
     wire [1:0] MEM_MemSize;
@@ -118,6 +122,7 @@ module Datapath(input Clk, Reset, output [31:0] PC, WriteData, V0, V1);
     HazardDetectionUnit hazard(
         .ID_Instruction(ID_Instruction),
         .EX_RegWrite(EX_RegWrite),
+        .EX_MemRead(EX_MemRead),
         .EX_WriteRegister(EX_WriteRegister),
         .MEM_RegWrite(MEM_RegWrite),
         .MEM_WriteRegister(MEM_WriteRegister),
@@ -132,16 +137,44 @@ module Datapath(input Clk, Reset, output [31:0] PC, WriteData, V0, V1);
         .LinkIn(ID_Link), .MemSizeIn(ID_MemSize), .RegDstIn(ID_RegDst),
         .ALUControlIn(ID_ALUControl), .PCResultIn(ID_PCResult), .PCPlus4In(ID_PCAddResult),
         .ReadData1In(ID_ReadData1), .ReadData2In(ID_ReadData2), .ImmediateIn(ID_Immediate),
+        .RsIn(ID_Instruction[25:21]),
         .RtIn(ID_Instruction[20:16]), .RdIn(ID_Instruction[15:11]),
         .RegWriteOut(EX_RegWrite), .MemtoRegOut(EX_MemtoReg), .MemReadOut(EX_MemRead), .MemWriteOut(EX_MemWrite),
         .ALUSrcOut(EX_ALUSrc), .ShiftSrcOut(EX_ShiftSrc), .ZeroExtOut(EX_ZeroExt),
         .LinkOut(EX_Link), .MemSizeOut(EX_MemSize), .RegDstOut(EX_RegDst),
         .ALUControlOut(EX_ALUControl), .PCResultOut(EX_PCResult), .PCPlus4Out(EX_PCPlus4),
         .ReadData1Out(EX_ReadData1), .ReadData2Out(EX_ReadData2), .ImmediateOut(EX_Immediate),
-        .RtOut(EX_Rt), .RdOut(EX_Rd));
+        .RsOut(EX_Rs), .RtOut(EX_Rt), .RdOut(EX_Rd));
 
+    // Lab 7 - Person A - Data Forwarding
+    ForwardingUnit forwarding(
+        .EX_Rs(EX_Rs),
+        .EX_Rt(EX_Rt),
+    
+        .MEM_RegWrite(MEM_RegWrite),
+        .MEM_MemRead(MEM_MemRead),
+        .MEM_WriteRegister(MEM_WriteRegister),
+    
+        .WB_RegWrite(WB_RegWrite),
+        .WB_WriteRegister(WB_WriteRegister),
+    
+        .ForwardA(ForwardA),
+        .ForwardB(ForwardB)
+    );
+    
+    // Select the most recent value for each source operand
+    assign EX_ForwardedA =
+        (ForwardA == 2'b10) ? MEM_ALUResult :
+        (ForwardA == 2'b01) ? WB_WriteData :
+                             EX_ReadData1;
+    
+    assign EX_ForwardedB =
+        (ForwardB == 2'b10) ? MEM_ALUResult :
+        (ForwardB == 2'b01) ? WB_WriteData :
+                             EX_ReadData2;
+    
     // EX - Thomas
-    ExecuteStage ex(.PCPlus4(EX_PCPlus4), .ReadData1(EX_ReadData1), .ReadData2(EX_ReadData2),
+    ExecuteStage ex(.PCPlus4(EX_PCPlus4), .ReadData1(EX_ForwardedA), .ReadData2(EX_ForwardedB),
         .Immediate(EX_Immediate), .Rt(EX_Rt), .Rd(EX_Rd), .ALUControl(EX_ALUControl), .ALUSrc(EX_ALUSrc),
         .ShiftSrc(EX_ShiftSrc), .ZeroExt(EX_ZeroExt), .RegDst(EX_RegDst), .Link(EX_Link),
         .ALUResult(EX_ALUResult), .Zero(),

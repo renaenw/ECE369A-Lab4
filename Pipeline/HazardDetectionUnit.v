@@ -1,21 +1,31 @@
 `timescale 1ns / 1ps
 
 ////////////////////////////////////////////////////////////////////////////////
-// ECE369A - Lab 6
+// ECE369A - Lab 6 / Lab 7 Competition
 // Person A - Hazard Detection Unit
 //
-// Detects register dependencies and stalls the pipeline until the
-// required register value is available.
+// Lab 6:
+// Detects register dependencies and stalls the pipeline.
+//
+// Lab 7:
+// Updated hazard detection to work with data forwarding.
+// Retains necessary load-use, branch, jump register,
+// and write-back dependency stalls.
 ////////////////////////////////////////////////////////////////////////////////
 
 module HazardDetectionUnit(
     input [31:0] ID_Instruction,
+
     input EX_RegWrite,
+    input EX_MemRead,
     input [4:0] EX_WriteRegister,
+
     input MEM_RegWrite,
     input [4:0] MEM_WriteRegister,
+
     input WB_RegWrite,
     input [4:0] WB_WriteRegister,
+
     output reg Stall
 );
 
@@ -27,69 +37,118 @@ module HazardDetectionUnit(
 
     reg uses_rs;
     reg uses_rt;
+    reg uses_ID_operands;
 
+    // Determine which source registers the instruction uses
     always @(*) begin
         uses_rs = 1'b0;
         uses_rt = 1'b0;
+        uses_ID_operands = 1'b0;
 
         case (opcode)
+
             6'b000000: begin
                 // R-type operations
                 case (funct)
-                    6'b000000, 6'b000010, 6'b000011:
+
+                    6'b000000,
+                    6'b000010,
+                    6'b000011:
                         uses_rt = 1'b1; // shifts
-                    6'b001000:
-                        uses_rs = 1'b1; // jr
+
+                    6'b001000: begin
+                        // jr resolves in ID
+                        uses_rs = 1'b1;
+                        uses_ID_operands = 1'b1;
+                    end
+
                     default: begin
                         uses_rs = 1'b1;
                         uses_rt = 1'b1;
                     end
+
                 endcase
             end
 
             6'b000010, 6'b000011: begin
-                // j and jal
+                // j and jal do not use source registers
             end
 
             6'b000100, 6'b000101: begin
+                // beq and bne
                 uses_rs = 1'b1;
-                uses_rt = 1'b1; // beq, bne
+                uses_rt = 1'b1;
+                uses_ID_operands = 1'b1;
+            end
+
+            6'b000001,
+            6'b000110,
+            6'b000111: begin
+                // bltz, bgez, blez, bgtz
+                uses_rs = 1'b1;
+                uses_ID_operands = 1'b1;
             end
 
             6'b011100: begin
+                // mul
                 uses_rs = 1'b1;
-                uses_rt = 1'b1; // mul
+                uses_rt = 1'b1;
             end
 
-            6'b000111: uses_rs = 1'b1; // bgtz
-
-            6'b101011, 6'b101000, 6'b101001: begin
+            6'b101011,
+            6'b101000,
+            6'b101001: begin
+                // sw, sb, sh
                 uses_rs = 1'b1;
-                uses_rt = 1'b1; // sw, sb, sh
+                uses_rt = 1'b1;
             end
 
-            default: uses_rs = 1'b1;
-            // Immediate arithmetic and loads use rs only
+            default:
+                // Immediate arithmetic and loads
+                uses_rs = 1'b1;
+
         endcase
     end
 
+    // Detect dependencies in each pipeline stage
+    wire EX_Hazard =
+        EX_RegWrite && EX_WriteRegister != 5'd0 &&
+        ((uses_rs && EX_WriteRegister == rs) ||
+         (uses_rt && EX_WriteRegister == rt));
+
+    wire MEM_Hazard =
+        MEM_RegWrite && MEM_WriteRegister != 5'd0 &&
+        ((uses_rs && MEM_WriteRegister == rs) ||
+         (uses_rt && MEM_WriteRegister == rt));
+
+    wire WB_Hazard =
+        WB_RegWrite && WB_WriteRegister != 5'd0 &&
+        ((uses_rs && WB_WriteRegister == rs) ||
+         (uses_rt && WB_WriteRegister == rt));
+
+    // Stall only when forwarding cannot safely resolve
+    // the register dependency
     always @(*) begin
         Stall = 1'b0;
 
-        if (uses_rs && rs != 5'd0) begin
-            if ((EX_RegWrite && EX_WriteRegister == rs && EX_WriteRegister != 0) ||
-                (MEM_RegWrite && MEM_WriteRegister == rs && MEM_WriteRegister != 0) ||
-                (WB_RegWrite && WB_WriteRegister == rs && WB_WriteRegister != 0))
-                Stall = 1'b1;
-        end
+        if (uses_ID_operands) begin
 
-        if (uses_rt && rt != 5'd0) begin
-            if ((EX_RegWrite && EX_WriteRegister == rt && EX_WriteRegister != 0) ||
-                (MEM_RegWrite && MEM_WriteRegister == rt && MEM_WriteRegister != 0) ||
-                (WB_RegWrite && WB_WriteRegister == rt && WB_WriteRegister != 0))
+            // Branches and jr require operands in ID
+            if (EX_Hazard || MEM_Hazard || WB_Hazard)
                 Stall = 1'b1;
+
+        end
+        else begin
+
+            // Load-use hazard requires a pipeline bubble
+            if (EX_MemRead && EX_Hazard)
+                Stall = 1'b1;
+
+            // Preserve WB dependency stall for register timing
+            if (WB_Hazard)
+                Stall = 1'b1;
+
         end
     end
 
 endmodule
-
