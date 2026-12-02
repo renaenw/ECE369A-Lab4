@@ -23,17 +23,15 @@
 // RegWrite: 1-Bit control input signal.
 //
 // OUTPUTS:-
-// ReadData1: 32-Bit registered output. 
-// ReadData2: 32-Bit registered output. 
+// ReadData1: 32-Bit combinational read output. 
+// ReadData2: 32-Bit combinational read output. 
 //
 // FUNCTIONALITY:-
 // 'ReadRegister1' and 'ReadRegister2' are two 5-bit addresses to read two 
 // registers simultaneously. The two 32-bit data sets are available on ports 
-// 'ReadData1' and 'ReadData2', respectively. 'ReadData1' and 'ReadData2' are 
-// registered outputs (output of register file is written into these registers 
-// at the falling edge of the clock). You can view it as if outputs of registers
-// specified by ReadRegister1 and ReadRegister2 are written into output 
-// registers ReadData1 and ReadData2 at the falling edge of the clock. 
+// 'ReadData1' and 'ReadData2', respectively. Lab 8: the reads are
+// combinational (no clock), so a new ReadRegister address shows its value
+// on ReadData1/ReadData2 in the same cycle. 
 //
 // 'RegWrite' signal is high during the rising edge of the clock if the input 
 // data is to be written into the register file. The contents of the register 
@@ -42,10 +40,6 @@
 // the register file are positive-edge (rising-edge) triggered. (You have to use 
 // this information to generate the write-clock properly.) 
 //
-// NOTE:-
-// We will design the register file such that the contents of registers do not 
-// change for a pre-specified time before the falling edge of the clock arrives 
-// to allow for data multiplexing and setup time.
 ////////////////////////////////////////////////////////////////////////////////
 
 module RegisterFile(ReadRegister1, ReadRegister2, WriteRegister, WriteData, RegWrite, Clk, Reset, ReadData1, ReadData2, V0, V1,
@@ -103,7 +97,7 @@ module RegisterFile(ReadRegister1, ReadRegister2, WriteRegister, WriteData, RegW
         end
     end
 
-    // Read two selected registers on the falling edge of the clock
+    // Lab 8: read the two selected registers combinationally (no clock edge)
     always @(*) begin
         ReadData1 = Registers[ReadRegister1];
         ReadData2 = Registers[ReadRegister2];
