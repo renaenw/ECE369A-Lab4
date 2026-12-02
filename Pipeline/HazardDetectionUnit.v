@@ -131,27 +131,23 @@ module HazardDetectionUnit(
     // the register dependency
     always @(*) begin
         Stall = 1'b0;
-
+    
         if (uses_ID_operands) begin
-
-            // Branches and jr require operands in ID
-        if (EX_Hazard ||
-            (MEM_Hazard && MEM_MemRead) ||
-            WB_Hazard)
-            Stall = 1'b1;
-
+    
+            // Preserve branch and jr dependency stalls
+            if (EX_Hazard ||
+                (MEM_Hazard && MEM_MemRead) ||
+                WB_Hazard)
+                Stall = 1'b1;
+    
         end
         else begin
-
-            // Load-use hazard requires a pipeline bubble
+    
+            // Load-use dependency still requires a stall
             if (EX_MemRead && EX_Hazard)
                 Stall = 1'b1;
-
-            // Preserve WB dependency stall for register timing
-            if (WB_Hazard)
-                Stall = 1'b1;
-
+    
         end
     end
-
+    
 endmodule

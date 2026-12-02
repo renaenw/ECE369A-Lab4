@@ -60,6 +60,21 @@ module Datapath(input Clk, Reset, output [31:0] PC, WriteData, V0, V1);
     wire [31:0] WB_PCResult, WB_ALUResult, WB_ReadData, WB_WriteData;
     wire WB_RegWrite, WB_MemtoReg;
     wire [4:0] WB_WriteRegister;
+    
+    // WB-to-ID forwarding
+    wire [31:0] ID_ForwardedA, ID_ForwardedB;
+    
+    assign ID_ForwardedA =
+        (WB_RegWrite &&
+         WB_WriteRegister != 5'd0 &&
+         WB_WriteRegister == ID_Instruction[25:21])
+        ? WB_WriteData : ID_ReadData1;
+    
+    assign ID_ForwardedB =
+        (WB_RegWrite &&
+         WB_WriteRegister != 5'd0 &&
+         WB_WriteRegister == ID_Instruction[20:16])
+        ? WB_WriteData : ID_ReadData2;
 
     // IF - Karyna
     // Next PC, decided by the instruction in ID. Priority: jr, j/jal, taken
@@ -154,7 +169,7 @@ module Datapath(input Clk, Reset, output [31:0] PC, WriteData, V0, V1);
         .ALUSrcIn(ID_ALUSrc), .ShiftSrcIn(ID_ShiftSrc), .ZeroExtIn(ID_ZeroExt),
         .LinkIn(ID_Link), .MemSizeIn(ID_MemSize), .RegDstIn(ID_RegDst),
         .ALUControlIn(ID_ALUControl), .PCResultIn(ID_PCResult), .PCPlus4In(ID_PCAddResult),
-        .ReadData1In(ID_ReadData1), .ReadData2In(ID_ReadData2), .ImmediateIn(ID_Immediate),
+        .ReadData1In(ID_ForwardedA), .ReadData2In(ID_ForwardedB), .ImmediateIn(ID_Immediate),        
         .RsIn(ID_Instruction[25:21]),
         .RtIn(ID_Instruction[20:16]), .RdIn(ID_Instruction[15:11]),
         .RegWriteOut(EX_RegWrite), .MemtoRegOut(EX_MemtoReg), .MemReadOut(EX_MemRead), .MemWriteOut(EX_MemWrite),
