@@ -29,9 +29,9 @@ module Lab8_tb();
     parameter HALF_PERIOD = 5;            // ns: #5 Clk = ~Clk -> 10 ns simulation clock period
     parameter END_PC      = 32'd1172;     // address of "exit: j exit" in vbsme.s
     parameter MAX_CYCLES  = 1000000;
-    parameter EXP_X       = -1;           // expected final $v0 (row), -1 = do not check
-    parameter EXP_Y       = -1;           // expected final $v1 (col)
-    parameter EXP_SAD     = -1;           // expected minimum SAD
+    parameter EXP_X       = 27;           // expected final $v0 (row), -1 = do not check
+    parameter EXP_Y       = 34;           // expected final $v1 (col)
+    parameter EXP_SAD     = 14;           // expected minimum SAD
 
     reg Clk, Reset;
     wire [31:0] PC, WriteData, V0, V1, MinSAD;
@@ -63,7 +63,7 @@ module Lab8_tb();
         // hold reset for 3 cycles (longer than the 100 ns global reset of the
         // post-implementation netlist), release it between clock edges
         Reset = 1'b1;
-        #(6 * HALF_PERIOD + HALF_PERIOD / 2);
+        #(24 * HALF_PERIOD + HALF_PERIOD / 2);
         Reset = 1'b0;
     end
 

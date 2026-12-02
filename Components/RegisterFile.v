@@ -104,9 +104,9 @@ module RegisterFile(ReadRegister1, ReadRegister2, WriteRegister, WriteData, RegW
     end
 
     // Read two selected registers on the falling edge of the clock
-    always @(negedge Clk) begin
-        ReadData1 <= Registers[ReadRegister1];
-        ReadData2 <= Registers[ReadRegister2];
+    always @(*) begin
+        ReadData1 = Registers[ReadRegister1];
+        ReadData2 = Registers[ReadRegister2];
     end
 
     // Always-on read taps of $v0 and $v1 for the display (not a new write port)
