@@ -5,11 +5,10 @@
 // Thomas Shing 100%
 //
 // Module - Lab5Top.v
-// Description - FPGA top module (Nexys A7). Lab 8 competition: no clock
-//               divider, the datapath and the display both run on the board
-//               clock (period set by create_clock in the .xdc). Shows the
-//               vbsme result on the eight 7-segment digits with
-//               Two4DigitDisplay:
+// Description - FPGA top module for Lab 5 (Nexys A7). Slows the 100 MHz
+//               board clock with ClkDiv, runs the datapath on the slow clock,
+//               and shows the PC and the register file write data on the
+//               eight 7-segment digits with Two4DigitDisplay:
 //                 left 4 digits  (NumberB) = $v0[15:0] = X (row)
 //                 right 4 digits (NumberA) = $v1[15:0] = Y (col)
 //               Values are shown in hex.
@@ -17,8 +16,8 @@
 // Port names match Two4DigitDisplay.xdc from Lab 1 (Clk, Reset, out7,
 // en_out), so that constraint file can be reused as is.
 //
-// Needs in the project: Two4DigitDisplay.v, SevenSegment.v and the
-// datapath (ClkDiv.v is not used).
+// Needs in the project: ClkDiv.v, Two4DigitDisplay.v, SevenSegment.v and the
+// Lab 4 datapath.
 //
 // INPUTS:-
 // Clk: 100 MHz board clock (pin E3).
