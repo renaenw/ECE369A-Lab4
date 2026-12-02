@@ -60,10 +60,11 @@ module Lab8_tb();
         LastY = 32'hFFFFFFFF;
         LastSAD = 32'hFFFFFFFF;
 
-        // hold reset for 3 cycles (longer than the 100 ns global reset of the
-        // post-implementation netlist), release it between clock edges
+        // hold reset just past the 100 ns global reset (GSR) of the
+        // post-implementation netlist (10 cycles at HALF_PERIOD = 5), release
+        // it between clock edges; reset time counts in the cycle total
         Reset = 1'b1;
-        #(24 * HALF_PERIOD + HALF_PERIOD / 2);
+        #(20 * HALF_PERIOD + HALF_PERIOD / 2);
         Reset = 1'b0;
     end
 

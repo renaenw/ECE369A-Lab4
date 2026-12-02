@@ -36,7 +36,9 @@ module ALU32Bit(ALUControl, A, B, ALUResult, Zero);
 	output reg [31:0] ALUResult;	// answer
 	output Zero;	    // Zero=1 if ALUResult == 0
 
-    // 0=AND 1=OR 2=ADD 3=SLL 4=SRL 5=SUB 6=SLT 7=NOR 8=XOR 9=MUL
+    // 0=AND 1=OR 2=ADD 3=SLL 4=SRL 5=SUB 6=SLT 7=NOR 8=XOR
+    // Lab 8: MUL (9) removed - vbsme does not use it; drops the 32x32
+    // multiplier (3 DSP48s) from the EX stage critical path
     always @(*) begin 
         case (ALUControl)
             4'd0: ALUResult = A & B;
@@ -48,7 +50,6 @@ module ALU32Bit(ALUControl, A, B, ALUResult, Zero);
             4'd6: ALUResult = ($signed(A) < $signed(B)) ? 32'd1 : 32'd0;
             4'd7: ALUResult = ~(A | B);
             4'd8: ALUResult = A ^ B;
-            4'd9: ALUResult = A * B;     // low 32 bits, same for signed and unsigned
             default: ALUResult = 32'd0;
         endcase
      end
