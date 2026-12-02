@@ -135,10 +135,10 @@ module HazardDetectionUnit(
         if (uses_ID_operands) begin
 
             // Branches and jr require operands in ID
-            if ((EX_Hazard && EX_MemRead) ||
-                (MEM_Hazard && MEM_MemRead) ||
-                WB_Hazard)
-                Stall = 1'b1;
+        if (EX_Hazard ||
+            (MEM_Hazard && MEM_MemRead) ||
+            WB_Hazard)
+            Stall = 1'b1;
 
         end
         else begin

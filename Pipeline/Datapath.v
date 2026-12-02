@@ -98,20 +98,12 @@ module Datapath(input Clk, Reset, output [31:0] PC, WriteData, V0, V1);
     wire [31:0] ID_BranchA, ID_BranchB;
     
     assign ID_BranchA =
-        (EX_RegWrite && !EX_MemRead &&
-         EX_WriteRegister != 5'd0 &&
-         EX_WriteRegister == ID_Instruction[25:21])
-        ? EX_ALUResult :
         (MEM_RegWrite && !MEM_MemRead &&
          MEM_WriteRegister != 5'd0 &&
          MEM_WriteRegister == ID_Instruction[25:21])
         ? MEM_ALUResult : ID_ReadData1;
     
     assign ID_BranchB =
-        (EX_RegWrite && !EX_MemRead &&
-         EX_WriteRegister != 5'd0 &&
-         EX_WriteRegister == ID_Instruction[20:16])
-        ? EX_ALUResult :
         (MEM_RegWrite && !MEM_MemRead &&
          MEM_WriteRegister != 5'd0 &&
          MEM_WriteRegister == ID_Instruction[20:16])

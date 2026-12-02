@@ -30,18 +30,14 @@
 
 module Lab5Top(Clk, Reset, out7, en_out);
 
-
-    parameter DIV_VAL = 10000;   // Lab 7: passed to ClkDiv, overrides its default
-
     input Clk, Reset;
     output [6:0] out7;
     output [7:0] en_out;
 
-    wire SlowClk;
     (* DONT_TOUCH = "TRUE" *) wire [31:0] PC, WriteData;
-    (* DONT_TOUCH = "TRUE" *) wire [31:0] V0, V1;   // $v0 = X (row), $v1 = Y (col)
+    (* DONT_TOUCH = "TRUE" *) wire [31:0] V0, V1;
 
-
+    // Automatic reset during startup
     reg [3:0] PowerOnCount = 4'd0;
     wire PowerOnReset = ~&PowerOnCount;
 
@@ -50,35 +46,12 @@ module Lab5Top(Clk, Reset, out7, en_out);
             PowerOnCount <= PowerOnCount + 4'd1;
     end
 
-    ClkDiv #(.DivVal(DIV_VAL)) clkdiv(
-        .Clk(Clk),
-        .Rst(PowerOnReset),
-        .ClkOut(SlowClk)
-    );
+    wire DatapathReset = Reset | PowerOnReset;
 
-    reg DatapathReset = 1'b1;
-    reg SlowClkPrev = 1'b0;
-    reg SawRise = 1'b0;
-
-    always @(posedge Clk) begin
-        SlowClkPrev <= SlowClk;
-        if (Reset) begin
-            DatapathReset <= 1'b1;
-            SawRise <= 1'b0;
-        end
-        else if (DatapathReset) begin
-            if (SlowClk & ~SlowClkPrev)
-                SawRise <= 1'b1;
-            else if (~SlowClk & SlowClkPrev & SawRise)
-                DatapathReset <= 1'b0;
-        end
-    end
-
-    // DONT_TOUCH keeps the Datapath hierarchy and all 32 bits of its PC and
-    // WriteData ports in the routed netlist (the display only uses [15:0]).
+    // Competition: use the board clock directly
     (* DONT_TOUCH = "TRUE" *)
     Datapath datapath(
-        .Clk(SlowClk),
+        .Clk(Clk),
         .Reset(DatapathReset),
         .PC(PC),
         .WriteData(WriteData),
@@ -86,7 +59,6 @@ module Lab5Top(Clk, Reset, out7, en_out);
         .V1(V1)
     );
 
-    // Lab 7: left 4 digits = X ($v0), right 4 digits = Y ($v1)
     Two4DigitDisplay display(
         .Clk(Clk),
         .NumberA(V1[15:0]),
