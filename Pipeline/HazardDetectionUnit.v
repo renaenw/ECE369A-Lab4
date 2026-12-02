@@ -134,16 +134,15 @@ module HazardDetectionUnit(
     
         if (uses_ID_operands) begin
     
-            // Preserve branch and jr dependency stalls
+            // Branch and jr dependencies
             if (EX_Hazard ||
-                (MEM_Hazard && MEM_MemRead) ||
-                WB_Hazard)
+                (MEM_Hazard && MEM_MemRead))
                 Stall = 1'b1;
     
         end
         else begin
     
-            // Load-use dependency still requires a stall
+            // Load-use dependency
             if (EX_MemRead && EX_Hazard)
                 Stall = 1'b1;
     

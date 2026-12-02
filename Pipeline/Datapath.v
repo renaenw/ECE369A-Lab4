@@ -109,20 +109,20 @@ module Datapath(input Clk, Reset, output [31:0] PC, WriteData, V0, V1);
 
     SignExtension signext(.in(ID_Instruction[15:0]), .out(ID_Immediate));
 
-    // MEM-to-ID forwarding for branch and jr operands
+    // MEM and WB-to-ID forwarding for branch and jr operands
     wire [31:0] ID_BranchA, ID_BranchB;
     
     assign ID_BranchA =
         (MEM_RegWrite && !MEM_MemRead &&
          MEM_WriteRegister != 5'd0 &&
          MEM_WriteRegister == ID_Instruction[25:21])
-        ? MEM_ALUResult : ID_ReadData1;
+        ? MEM_ALUResult : ID_ForwardedA;
     
     assign ID_BranchB =
         (MEM_RegWrite && !MEM_MemRead &&
          MEM_WriteRegister != 5'd0 &&
          MEM_WriteRegister == ID_Instruction[20:16])
-        ? MEM_ALUResult : ID_ReadData2;
+        ? MEM_ALUResult : ID_ForwardedB;
         
     // Branch comparator (same BranchType encoding as Controller.v)
     always @(*) begin
