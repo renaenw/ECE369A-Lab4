@@ -48,7 +48,8 @@
 // to allow for data multiplexing and setup time.
 ////////////////////////////////////////////////////////////////////////////////
 
-module RegisterFile(ReadRegister1, ReadRegister2, WriteRegister, WriteData, RegWrite, Clk, Reset, ReadData1, ReadData2, V0, V1);
+module RegisterFile(ReadRegister1, ReadRegister2, WriteRegister, WriteData, RegWrite, Clk, Reset, ReadData1, ReadData2, V0, V1,
+                    CoordWrite, CoordX, CoordY);
 
     input [4:0] ReadRegister1;
     input [4:0] ReadRegister2;
@@ -62,6 +63,12 @@ module RegisterFile(ReadRegister1, ReadRegister2, WriteRegister, WriteData, RegW
     output reg [31:0] ReadData2;
     output [31:0] V0;   // $v0 (reg 2), for the FPGA display only
     output [31:0] V1;   // $v1 (reg 3), for the FPGA display only
+
+    // Lab 8 (Thomas): second write port for the sadm instruction, which writes
+    // the (row, col) of a new minimum SAD to $v0/$v1 in its WB stage.
+    input CoordWrite;
+    input [31:0] CoordX;    // -> $v0
+    input [31:0] CoordY;    // -> $v1
 
     // 32 registers, each 32 bits wide
     reg [31:0] Registers [0:31];
@@ -86,8 +93,14 @@ module RegisterFile(ReadRegister1, ReadRegister2, WriteRegister, WriteData, RegW
                 Registers[i] <= 32'd0;
             Registers[29] <= SP_INIT;
         end
-        else if (RegWrite && WriteRegister != 5'd0)
-            Registers[WriteRegister] <= WriteData;
+        else begin
+            if (RegWrite && WriteRegister != 5'd0)
+                Registers[WriteRegister] <= WriteData;
+            if (CoordWrite) begin
+                Registers[2] <= CoordX;
+                Registers[3] <= CoordY;
+            end
+        end
     end
 
     // Read two selected registers on the falling edge of the clock

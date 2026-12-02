@@ -21,7 +21,8 @@
 ////////////////////////////////////////////////////////////////////////////////
 
 // Lab 7: V0/V1 are $v0/$v1 (min-SAD row X / col Y), passed out for the display.
-module Datapath(input Clk, Reset, output [31:0] PC, WriteData, V0, V1);
+// Lab 8: MinSAD = current minimum SAD of the sadm instruction (SadMemory.v).
+module Datapath(input Clk, Reset, output [31:0] PC, WriteData, V0, V1, MinSAD);
 
     // wires are named <stage>_<port name>
     wire [31:0] IF_PCResult, IF_PCAddResult, IF_Instruction, IF_PCNext;
@@ -59,10 +60,13 @@ module Datapath(input Clk, Reset, output [31:0] PC, WriteData, V0, V1);
 
     wire [31:0] WB_PCResult, WB_ALUResult, WB_ReadData, WB_WriteData;
     wire WB_RegWrite, WB_MemtoReg;
+    wire WB_CoordWrite;                  // Lab 8: sadm found a new minimum
+    wire [31:0] WB_CoordX, WB_CoordY;    // its (row, col) -> ($v0, $v1)
     wire [4:0] WB_WriteRegister;
     
     // WB-to-ID forwarding
     wire [31:0] ID_ForwardedA, ID_ForwardedB;
+    wire [31:0] ID_BranchA, ID_BranchB;
     
     assign ID_ForwardedA =
         (WB_RegWrite &&
@@ -105,12 +109,13 @@ module Datapath(input Clk, Reset, output [31:0] PC, WriteData, V0, V1);
     RegisterFile rf(.ReadRegister1(ID_Instruction[25:21]), .ReadRegister2(ID_Instruction[20:16]),
         .WriteRegister(WB_WriteRegister), .WriteData(WB_WriteData), .RegWrite(WB_RegWrite),
         .Clk(Clk), .Reset(Reset), .ReadData1(ID_ReadData1), .ReadData2(ID_ReadData2),
-        .V0(V0), .V1(V1));
+        .V0(V0), .V1(V1),
+        .CoordWrite(WB_CoordWrite), .CoordX(WB_CoordX), .CoordY(WB_CoordY));
 
     SignExtension signext(.in(ID_Instruction[15:0]), .out(ID_Immediate));
 
     // MEM and WB-to-ID forwarding for branch and jr operands
-    wire [31:0] ID_BranchA, ID_BranchB;
+    // (ID_BranchA / ID_BranchB are declared at the top: IF_PCNext uses ID_BranchA)
     
     assign ID_BranchA =
         (MEM_RegWrite && !MEM_MemRead &&
@@ -213,6 +218,11 @@ module Datapath(input Clk, Reset, output [31:0] PC, WriteData, V0, V1);
         .ALUResult(EX_ALUResult), .Zero(),
         .WriteRegister(EX_WriteRegister), .MemWriteData(EX_MemWriteData));
 
+    // Lab 8 (Thomas): load/store address (rs + offset) from its own adder, for the
+    // SAD unit's EX-stage bank indexing (same value as EX_ALUResult for loads,
+    // stores, sadm and lwin, but does not go through the ALU result mux)
+    wire [31:0] EX_MemAddress = EX_ForwardedA + EX_Immediate;
+
     EX_MEM exmem(.Clk(Clk), .Reset(Reset),
         .RegWriteIn(EX_RegWrite), .MemtoRegIn(EX_MemtoReg), .MemReadIn(EX_MemRead), .MemWriteIn(EX_MemWrite),
         .MemSizeIn(EX_MemSize), .PCResultIn(EX_PCResult), .ALUResultIn(EX_ALUResult),
@@ -221,9 +231,16 @@ module Datapath(input Clk, Reset, output [31:0] PC, WriteData, V0, V1);
         .MemSizeOut(MEM_MemSize), .PCResultOut(MEM_PCResult), .ALUResultOut(MEM_ALUResult),
         .MemWriteDataOut(MEM_MemWriteData), .WriteRegisterOut(MEM_WriteRegister));
 
-    // MEM - Renae
-    DataMemory dmem(.Address(MEM_ALUResult), .WriteData(MEM_MemWriteData), .Clk(Clk),
-        .MemWrite(MEM_MemWrite), .MemRead(MEM_MemRead), .MemSize(MEM_MemSize), .ReadData(MEM_ReadData));
+    // MEM - Lab 8 (Thomas): banked data memory + SAD unit for sadm / lwin.
+    // Loads and stores behave exactly like the old DataMemory. The SAD unit
+    // takes the EX address (bank indexes are computed in EX) and finishes in
+    // WB, where it writes ($v0, $v1) through the register file's CoordWrite port.
+    SadMemory dmem(.Clk(Clk), .Reset(Reset), .AddressEX(EX_MemAddress),
+        .Address(MEM_ALUResult), .WriteData(MEM_MemWriteData),
+        .MemWrite(MEM_MemWrite), .MemRead(MEM_MemRead), .MemSize(MEM_MemSize),
+        .Index(MEM_WriteRegister), .ReadData(MEM_ReadData),
+        .CoordWrite(WB_CoordWrite), .CoordX(WB_CoordX), .CoordY(WB_CoordY),
+        .MinSAD(MinSAD));
 
     MEM_WB memwb(.Clk(Clk), .Reset(Reset),
         .RegWriteIn(MEM_RegWrite), .MemtoRegIn(MEM_MemtoReg), .PCResultIn(MEM_PCResult),

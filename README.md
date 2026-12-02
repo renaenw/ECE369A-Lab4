@@ -93,3 +93,45 @@ while its producer is in EX, MEM **or WB**.
   10 ns: cycles = end time / 10 ns).
 - The Lab 6 test program is kept as `Tests/lab6_test.s` / `.mem`
   (load it as `instruction_memory.mem` to rerun `Lab6_tb`).
+
+## Lab 8 — Competition (64x64 frame, 4x4 window)
+
+Thomas (Person C): custom SAD instructions + banked data memory + new vbsme.
+
+- **`sadm $zero, off(rs)`** (opcode `110000`): SAD of the 4x4 frame block at
+  `rs+off` against the window, in one instruction (one per cycle, no stalls).
+  If SAD < current minimum (strict, same as Lab 3) it updates the minimum and
+  writes the block's (row, col) to (`$v0`, `$v1`) in WB.
+- **`lwin $k, off(rs)`** (opcode `111000`): `k` = 0..15 loads window pixel `k`
+  from memory into the SAD unit; `k` = 16 sets the frame base (= `rs+off`)
+  and resets the minimum.
+- `Components/SadMemory.v` replaces `DataMemory` in the datapath: 16 banks of
+  512 words (word `w` in bank `{w[7:6], w[1:0]}`), so the 16 pixels of any
+  4x4 block in a 64-wide frame are in 16 different banks and are read in
+  one cycle. Pipelined: bank indexes in EX, reads + |diff| + 2 adder levels in
+  MEM, last 2 adder levels + compare + update in WB. Loads/stores work as
+  before (flat 8K words).
+- `Tests/vbsme.s`: same circular (spiral) search order as Lab 3/7, so the
+  (X, Y) flow and the final answer are the same. Each ring side jumps into a
+  block of 61 `sadm` (offset step +4, +256, -4, -256 bytes) so one block costs
+  one cycle; ring bookkeeping uses the branch delay slots (~14 cycles/ring).
+  To assemble with MipsHelper add to `isa.data`:
+  ```
+  sadm	-	rt offset base		-	opcode base rt offset			-	110000
+  lwin	-	rt offset base		-	opcode base rt offset			-	111000
+  ```
+- Other edits: `Controller.v` (decode the two opcodes, MemSize `11` = custom),
+  `RegisterFile.v` (`CoordWrite` port writes `$v0`/`$v1`), `Datapath.v`
+  (SadMemory, `EX_MemAddress` adder, `MinSAD` output port), `Lab5Top.v`
+  (`MinSAD` wire).
+- **Competition data:** put the provided file in `Tests/data_memory.mem`,
+  then in the Vivado Tcl console: `cd <repo>/Tests; source make_banks.tcl`.
+  This writes `data_memory_b00.mem` .. `data_memory_b15.mem` (add all 16 as
+  design + simulation sources) and prints the largest pixel value (must be
+  < 65536 for `PIX_W = 16`). `instruction_memory.mem` does not change.
+- `TestBenches/Lab8_tb.v`: Datapath ports only (post-implementation OK).
+  Prints every new minimum (cycle, PC, (X, Y), min SAD) and, when
+  `exit: j exit` (PC 1172) reaches WB, the end time and
+  cycles = end time / (2 * HALF_PERIOD). Optional `EXP_X/EXP_Y/EXP_SAD` check.
+- Result on our 64x64 test (minimum at (37, 22)): **4,185 cycles** (Lab 7
+  software vbsme with forwarding: 1,646,319 cycles on the same data).

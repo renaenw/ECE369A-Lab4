@@ -65,7 +65,7 @@ module Controller(Instruction, RegWrite, MemtoReg, MemRead, MemWrite, MemSize,
     localparam BR_BEQ = 3'd0, BR_BNE = 3'd1, BR_BGEZ = 3'd2,
                BR_BGTZ = 3'd3, BR_BLEZ = 3'd4, BR_BLTZ = 3'd5;
 
-    localparam SIZE_WORD = 2'b00, SIZE_HALF = 2'b01, SIZE_BYTE = 2'b10;
+    localparam SIZE_WORD = 2'b00, SIZE_HALF = 2'b01, SIZE_BYTE = 2'b10, SIZE_CUSTOM = 2'b11;
 
     localparam OP_RTYPE = 6'b000000, OP_REGIMM = 6'b000001, OP_SPECIAL2 = 6'b011100,
                OP_J     = 6'b000010, OP_JAL    = 6'b000011,
@@ -74,7 +74,8 @@ module Controller(Instruction, RegWrite, MemtoReg, MemRead, MemWrite, MemSize,
                OP_ADDI  = 6'b001000, OP_SLTI   = 6'b001010,
                OP_ANDI  = 6'b001100, OP_ORI    = 6'b001101, OP_XORI = 6'b001110,
                OP_LB    = 6'b100000, OP_LH     = 6'b100001, OP_LW   = 6'b100011,
-               OP_SB    = 6'b101000, OP_SH     = 6'b101001, OP_SW   = 6'b101011;
+               OP_SB    = 6'b101000, OP_SH     = 6'b101001, OP_SW   = 6'b101011,
+               OP_SADM  = 6'b110000, OP_LWIN   = 6'b111000;   // Lab 8 custom (SadMemory.v)
 
     localparam FN_SLL = 6'b000000, FN_SRL = 6'b000010, FN_JR  = 6'b001000,
                FN_ADD = 6'b100000, FN_SUB = 6'b100010, FN_AND = 6'b100100,
@@ -150,6 +151,13 @@ module Controller(Instruction, RegWrite, MemtoReg, MemRead, MemWrite, MemSize,
             OP_SW: begin MemWrite = 1'b1; ALUSrc = 1'b1; MemSize = SIZE_WORD; end
             OP_SH: begin MemWrite = 1'b1; ALUSrc = 1'b1; MemSize = SIZE_HALF; end
             OP_SB: begin MemWrite = 1'b1; ALUSrc = 1'b1; MemSize = SIZE_BYTE; end
+
+            // Lab 8 (Thomas): custom SAD instructions, handled by SadMemory in MEM/WB.
+            // Address = rs + offset like a load. MemSize 11 marks them as custom.
+            // sadm: 4x4 SAD at the address, updates min SAD and ($v0, $v1); no rt write
+            OP_SADM: begin MemRead = 1'b1; ALUSrc = 1'b1; MemSize = SIZE_CUSTOM; end
+            // lwin: window[rt] = Mem[address] (rt 0..15), or frame base (rt 16); no rt write
+            OP_LWIN: begin MemRead = 1'b1; MemWrite = 1'b1; ALUSrc = 1'b1; MemSize = SIZE_CUSTOM; end
 
             OP_BEQ:  begin Branch = 1'b1; BranchType = BR_BEQ;  ALUControl = ALU_SUB; end
             OP_BNE:  begin Branch = 1'b1; BranchType = BR_BNE;  ALUControl = ALU_SUB; end

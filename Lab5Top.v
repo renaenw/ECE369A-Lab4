@@ -36,6 +36,7 @@ module Lab5Top(Clk, Reset, out7, en_out);
 
     (* DONT_TOUCH = "TRUE" *) wire [31:0] PC, WriteData;
     (* DONT_TOUCH = "TRUE" *) wire [31:0] V0, V1;
+    (* DONT_TOUCH = "TRUE" *) wire [31:0] MinSAD;   // Lab 8: current minimum SAD
 
     // Automatic reset during startup
     reg [3:0] PowerOnCount = 4'd0;
@@ -56,7 +57,8 @@ module Lab5Top(Clk, Reset, out7, en_out);
         .PC(PC),
         .WriteData(WriteData),
         .V0(V0),
-        .V1(V1)
+        .V1(V1),
+        .MinSAD(MinSAD)
     );
 
     Two4DigitDisplay display(
