@@ -197,14 +197,14 @@ module Datapath(input Clk, Reset, output [31:0] PC, WriteData, V0, V1);
     
     // Select the most recent value for each source operand
     assign EX_ForwardedA =
-        (ForwardA == 2'b10) ? MEM_ALUResult :
-        (ForwardA == 2'b01) ? WB_WriteData :
-                             EX_ReadData1;
+        ({32{ForwardA[1]}} & MEM_ALUResult) |
+        ({32{ForwardA[0]}} & WB_WriteData) |
+        ({32{~(|ForwardA)}} & EX_ReadData1);
     
     assign EX_ForwardedB =
-        (ForwardB == 2'b10) ? MEM_ALUResult :
-        (ForwardB == 2'b01) ? WB_WriteData :
-                             EX_ReadData2;
+        ({32{ForwardB[1]}} & MEM_ALUResult) |
+        ({32{ForwardB[0]}} & WB_WriteData) |
+        ({32{~(|ForwardB)}} & EX_ReadData2);
     
     // EX - Thomas
     ExecuteStage ex(.PCPlus4(EX_PCPlus4), .ReadData1(EX_ForwardedA), .ReadData2(EX_ForwardedB),

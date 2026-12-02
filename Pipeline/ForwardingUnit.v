@@ -19,44 +19,33 @@ module ForwardingUnit(
     input WB_RegWrite,
     input [4:0] WB_WriteRegister,
 
-    output reg [1:0] ForwardA,
-    output reg [1:0] ForwardB
+    output [1:0] ForwardA,
+    output [1:0] ForwardB
 );
 
-    always @(*) begin
+    wire MEM_MatchA =
+        MEM_RegWrite &&
+        MEM_WriteRegister != 5'd0 &&
+        MEM_WriteRegister == EX_Rs;
 
-        // Default: use original register values
-        ForwardA = 2'b00;
-        ForwardB = 2'b00;
+    wire MEM_MatchB =
+        MEM_RegWrite &&
+        MEM_WriteRegister != 5'd0 &&
+        MEM_WriteRegister == EX_Rt;
 
-        // Forwarding for first operand (rs)
-        if (MEM_RegWrite &&
-            MEM_WriteRegister != 5'd0 &&
-            MEM_WriteRegister == EX_Rs) begin
+    assign ForwardA[1] = MEM_MatchA && !MEM_MemRead;
+    assign ForwardB[1] = MEM_MatchB && !MEM_MemRead;
 
-            if (!MEM_MemRead)
-                ForwardA = 2'b10;
+    assign ForwardA[0] =
+        !MEM_MatchA &&
+        WB_RegWrite &&
+        WB_WriteRegister != 5'd0 &&
+        WB_WriteRegister == EX_Rs;
 
-        end
-        else if (WB_RegWrite &&
-                 WB_WriteRegister != 5'd0 &&
-                 WB_WriteRegister == EX_Rs)
-            ForwardA = 2'b01;
-
-        // Forwarding for second operand (rt)
-        if (MEM_RegWrite &&
-            MEM_WriteRegister != 5'd0 &&
-            MEM_WriteRegister == EX_Rt) begin
-
-            if (!MEM_MemRead)
-                ForwardB = 2'b10;
-
-        end
-        else if (WB_RegWrite &&
-                 WB_WriteRegister != 5'd0 &&
-                 WB_WriteRegister == EX_Rt)
-            ForwardB = 2'b01;
-
-    end
+    assign ForwardB[0] =
+        !MEM_MatchB &&
+        WB_RegWrite &&
+        WB_WriteRegister != 5'd0 &&
+        WB_WriteRegister == EX_Rt;
 
 endmodule
